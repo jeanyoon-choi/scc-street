@@ -72,3 +72,11 @@ export function mergeWorks(stored: Work[]): Work[] {
   }
   return merged;
 }
+
+export function worksOf(works: readonly Work[], artist: string): Work[] {
+  return works.filter((work) => work.artist === artist);
+}
+
+export function titleOfWork(works: readonly Work[], id: string): string {
+  return works.find((work) => work.id === id)?.title ?? "";
+}

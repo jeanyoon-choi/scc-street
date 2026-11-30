@@ -1,6 +1,7 @@
 import "server-only";
 import {
   DeleteObjectCommand,
+  GetObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
@@ -11,7 +12,6 @@ export type R2Config = {
   accessKeyId: string;
   secretAccessKey: string;
   bucket: string;
-  publicUrl: string;
 };
 
 export function readR2Config(): R2Config | null {
@@ -19,14 +19,25 @@ export function readR2Config(): R2Config | null {
   const accessKeyId = process.env.R2_ACCESS_KEY_ID;
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
   const bucket = process.env.R2_BUCKET;
-  const publicUrl = process.env.R2_PUBLIC_URL;
-  if (!accountId || !accessKeyId || !secretAccessKey || !bucket || !publicUrl) {
-    return null;
-  }
-  return { accountId, accessKeyId, secretAccessKey, bucket, publicUrl };
+  if (!accountId || !accessKeyId || !secretAccessKey || !bucket) return null;
+  return { accountId, accessKeyId, secretAccessKey, bucket };
 }
 
+// One client per set of keys, so requests reuse its open connections instead
+// of starting a new one each time.
+const clients = new Map<string, S3Client>();
+
 function client(config: R2Config): S3Client {
+  const id = `${config.accountId}:${config.accessKeyId}`;
+  let existing = clients.get(id);
+  if (!existing) {
+    existing = connect(config);
+    clients.set(id, existing);
+  }
+  return existing;
+}
+
+function connect(config: R2Config): S3Client {
   return new S3Client({
     region: "auto",
     endpoint: `https://${config.accountId}.r2.cloudflarestorage.com`,
@@ -77,6 +88,22 @@ export async function putWebp(
       CacheControl: "public, max-age=31536000, immutable",
     }),
   );
+}
+
+// The stored bytes, or null when there is no such file.
+export async function getBytes(
+  config: R2Config,
+  key: string,
+): Promise<Uint8Array | null> {
+  try {
+    const found = await client(config).send(
+      new GetObjectCommand({ Bucket: config.bucket, Key: key }),
+    );
+    return (await found.Body?.transformToByteArray()) ?? null;
+  } catch (error) {
+    if (error instanceof Error && error.name === "NoSuchKey") return null;
+    throw error;
+  }
 }
 
 export async function deleteKey(config: R2Config, key: string): Promise<void> {

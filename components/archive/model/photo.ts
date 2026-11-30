@@ -4,7 +4,7 @@
 //   <taken>_<lat>_<lng>_<random>_<name>_<work>
 //   20261130T142005Z_37.551234_126.988123_k3f9ab_최정윤_brain-rot
 //
-// <work> is the id of a work in lib/works.ts. Photos stored before works
+// <work> is the id of a work in model/work.ts. Photos stored before works
 // existed end at <name>.
 
 export type Photo = {
@@ -29,6 +29,14 @@ export type PhotoFields = {
 export const PHOTO_PREFIX = "photos/";
 export const THUMB_PREFIX = "thumbs/";
 const EXTENSION = ".webp";
+
+// Where the site serves stored files from: its own origin, so they come from
+// the host's nearby cache instead of the bucket's public address.
+export const MEDIA_PATH = "/media";
+
+// No stored photo may be larger than this. The server lowers quality, then
+// size, until a photo fits.
+export const PHOTO_LIMIT_BYTES = 1_000_000;
 const NAME_LIMIT = 24;
 
 export function cleanName(raw: string): string {
@@ -102,14 +110,26 @@ export function idFromPhotoKey(key: string): string | null {
   return key.slice(PHOTO_PREFIX.length, -EXTENSION.length);
 }
 
-export function toPhoto(id: string, publicUrl: string): Photo | null {
+export function toPhoto(id: string): Photo | null {
   const decoded = decodePhotoId(id);
   if (!decoded) return null;
-  const base = publicUrl.replace(/\/+$/, "");
   const file = `${encodeURIComponent(id)}${EXTENSION}`;
   return {
     ...decoded,
-    url: `${base}/${PHOTO_PREFIX}${file}`,
-    thumbUrl: `${base}/${THUMB_PREFIX}${file}`,
+    url: `${MEDIA_PATH}/${PHOTO_PREFIX}${file}`,
+    thumbUrl: `${MEDIA_PATH}/${THUMB_PREFIX}${file}`,
   };
 }
+
+// The bucket key behind a media address such as /media/thumbs/<id>.webp, or
+// null when the address does not name a stored photo.
+export function mediaKey(folder: string, file: string): string | null {
+  const prefix = `${folder}/`;
+  if (prefix !== PHOTO_PREFIX && prefix !== THUMB_PREFIX) return null;
+  if (!file.endsWith(EXTENSION)) return null;
+  const id = file.slice(0, -EXTENSION.length);
+  return decodePhotoId(id) ? `${prefix}${id}${EXTENSION}` : null;
+}
+
+// Whether the archive could be read: fine, storage keys missing, or R2 failed.
+export type ListingStatus = "ok" | "unconfigured" | "error";

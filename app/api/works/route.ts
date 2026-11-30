@@ -1,9 +1,10 @@
-import { revalidateTag } from "next/cache";
-import { isArtist } from "@/lib/artists";
-import { fail, gate } from "@/lib/gate";
-import { putMarker, readR2Config } from "@/lib/r2";
-import { listWorks, WORKS_TAG } from "@/lib/work-list";
-import { cleanTitle, workKey, type Work } from "@/lib/works";
+import { cleanTitle, isArtist } from "@/components/archive/model";
+import {
+  addWork,
+  fail,
+  gate,
+  readR2Config,
+} from "@/components/archive/server";
 
 export async function POST(request: Request): Promise<Response> {
   const denied = gate(request);
@@ -21,24 +22,10 @@ export async function POST(request: Request): Promise<Response> {
   if (!isArtist(artist)) return fail(400, "이름을 골라 주세요.");
   if (title.length === 0) return fail(400, "작품 제목을 적어 주세요.");
 
-  const existing = (await listWorks()).find(
-    (work) => work.artist === artist && work.title === title,
-  );
-  if (existing) return Response.json({ work: existing });
-
-  const work: Work = {
-    id: Math.random().toString(36).slice(2, 8).padEnd(6, "0"),
-    artist,
-    title,
-  };
-
   try {
-    await putMarker(config, workKey(work));
+    return Response.json({ work: await addWork(config, artist, title) });
   } catch (error) {
     console.error("R2 work write failed", error);
     return fail(502, "저장소에 적지 못했습니다.");
   }
-
-  revalidateTag(WORKS_TAG, { expire: 0 });
-  return Response.json({ work });
 }

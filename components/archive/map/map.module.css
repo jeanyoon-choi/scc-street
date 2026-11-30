@@ -1,0 +1,30 @@
+.map {
+  position: absolute;
+  inset: 0;
+}
+
+.pin {
+  display: block;
+  width: 48px;
+  height: 48px;
+  border: 2px solid #fff;
+  border-radius: 6px;
+  background-color: #000;
+  background-position: center;
+  background-size: cover;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.45);
+  cursor: pointer;
+}
+
+.failed {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  z-index: 2;
+  padding: 12px 14px;
+  background: #fff;
+  color: #000;
+  font-size: 14px;
+  line-height: 1.5;
+}

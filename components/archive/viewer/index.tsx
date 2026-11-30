@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import type { Photo } from "@/lib/photo-key";
-import { recall, remember } from "@/lib/remembered";
-import styles from "./archive.module.css";
+import type { Photo } from "../model";
+import { deletePhoto, reasonOf, recall, remember } from "../transport";
+import styles from "./viewer.module.css";
 
 type Props = {
   photo: Photo;
@@ -39,25 +39,14 @@ export function PhotoViewer({
   async function confirmDelete() {
     setBusy(true);
     setMessage("");
-    const response = await fetch("/api/photos", {
-      method: "DELETE",
-      headers: {
-        "content-type": "application/json",
-        "x-passcode": encodeURIComponent(passcode),
-      },
-      body: JSON.stringify({ id: photo.id }),
-    }).catch(() => null);
-    setBusy(false);
-
-    if (response?.ok) {
+    try {
+      await deletePhoto(photo.id, passcode);
       remember("passcode", passcode);
       onDeleted(photo.id);
-      return;
+    } catch (error) {
+      setMessage(reasonOf(error, "지우지 못했습니다."));
+      setBusy(false);
     }
-    const body: { error?: string } | null = response
-      ? await response.json().catch(() => null)
-      : null;
-    setMessage(body?.error ?? "지우지 못했습니다.");
   }
 
   return (

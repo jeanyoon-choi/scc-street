@@ -12,7 +12,7 @@
     "start": "next start --port 2004",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --test \"lib/**/*.test.ts\"",
+    "test": "node --test \"components/**/*.test.ts\"",
     "check": "pnpm lint && pnpm typecheck && pnpm test"
   },
   "dependencies": {

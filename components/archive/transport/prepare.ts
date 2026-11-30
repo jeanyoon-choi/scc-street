@@ -1,8 +1,11 @@
 // Browser side of an upload: read where and when the photo was taken, then
 // shrink it so the request stays small. The server converts it to WebP.
 
+import { Refusal } from "./refusal";
+
 const UPLOAD_EDGE = 1600;
-const UPLOAD_QUALITY = 0.9;
+// The server re-encodes to WebP, so this only has to survive one more pass.
+const UPLOAD_QUALITY = 0.85;
 
 export type Position = { lat: number; lng: number };
 
@@ -13,8 +16,6 @@ export type Prepared = {
   // address.
   position: Position | null;
 };
-
-export class PrepareError extends Error {}
 
 async function decode(file: File): Promise<ImageBitmap | HTMLImageElement> {
   try {
@@ -27,7 +28,7 @@ async function decode(file: File): Promise<ImageBitmap | HTMLImageElement> {
       await image.decode();
       return image;
     } catch {
-      throw new PrepareError("이 사진 형식은 열 수 없습니다.");
+      throw new Refusal("이 사진 형식은 열 수 없습니다.");
     } finally {
       URL.revokeObjectURL(url);
     }
@@ -41,14 +42,14 @@ async function shrink(file: File): Promise<Blob> {
   canvas.width = Math.max(1, Math.round(image.width * scale));
   canvas.height = Math.max(1, Math.round(image.height * scale));
   const context = canvas.getContext("2d");
-  if (!context) throw new PrepareError("사진을 줄이지 못했습니다.");
+  if (!context) throw new Refusal("사진을 줄이지 못했습니다.");
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
   if ("close" in image) image.close();
 
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/jpeg", UPLOAD_QUALITY),
   );
-  if (!blob) throw new PrepareError("사진을 줄이지 못했습니다.");
+  if (!blob) throw new Refusal("사진을 줄이지 못했습니다.");
   return blob;
 }
 

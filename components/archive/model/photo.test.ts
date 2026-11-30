@@ -5,9 +5,10 @@ import {
   decodePhotoId,
   encodePhotoId,
   idFromPhotoKey,
+  mediaKey,
   photoKey,
   toPhoto,
-} from "./photo-key.ts";
+} from "./photo.ts";
 
 const fields = {
   takenAt: new Date("2026-11-30T05:20:05.123Z"),
@@ -68,15 +69,18 @@ test("names lose separators and path characters and are capped", () => {
   assert.equal(Array.from(cleanName("가".repeat(40))).length, 24);
 });
 
-test("public addresses escape the name", () => {
+test("addresses are on the site's own origin and escape the name", () => {
   const id = encodePhotoId(fields, "k3f9ab");
-  const photo = toPhoto(id, "https://pub-example.r2.dev/");
-  assert.equal(
-    photo?.url,
-    `https://pub-example.r2.dev/photos/${encodeURIComponent(id)}.webp`,
-  );
-  assert.equal(
-    photo?.thumbUrl,
-    `https://pub-example.r2.dev/thumbs/${encodeURIComponent(id)}.webp`,
-  );
+  const photo = toPhoto(id);
+  assert.equal(photo?.url, `/media/photos/${encodeURIComponent(id)}.webp`);
+  assert.equal(photo?.thumbUrl, `/media/thumbs/${encodeURIComponent(id)}.webp`);
+});
+
+test("a media address resolves only to a stored photo's key", () => {
+  const id = encodePhotoId(fields, "k3f9ab");
+  assert.equal(mediaKey("photos", `${id}.webp`), `photos/${id}.webp`);
+  assert.equal(mediaKey("thumbs", `${id}.webp`), `thumbs/${id}.webp`);
+  assert.equal(mediaKey("works", `${id}.webp`), null);
+  assert.equal(mediaKey("photos", `${id}.jpg`), null);
+  assert.equal(mediaKey("photos", "notes.webp"), null);
 });

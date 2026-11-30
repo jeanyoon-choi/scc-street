@@ -5,10 +5,12 @@ import {
   isWorkId,
   mergeWorks,
   SEED_WORKS,
+  titleOfWork,
   workFromKey,
   workKey,
+  worksOf,
   type Work,
-} from "./works.ts";
+} from "./work.ts";
 
 const added: Work = { id: "k3f9ab", artist: "김정훈", title: "어떤_작품 2" };
 
@@ -40,4 +42,12 @@ test("known work ids are valid and unique", () => {
 test("titles lose path characters and are capped", () => {
   assert.equal(cleanTitle("  a/b\\c\n "), "abc");
   assert.equal(Array.from(cleanTitle("가".repeat(80))).length, 60);
+});
+
+test("works are looked up by member and by id", () => {
+  const all = mergeWorks([added]);
+  assert.deepEqual(worksOf(all, "김정훈"), [added]);
+  assert.equal(worksOf(all, "최정윤").length, SEED_WORKS.length);
+  assert.equal(titleOfWork(all, "k3f9ab"), "어떤_작품 2");
+  assert.equal(titleOfWork(all, "missing"), "");
 });

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { Archive } from "@/components/archive";
-import { listPhotos } from "@/lib/photos";
-import { listWorks } from "@/lib/work-list";
+import { ArchiveScreen } from "@/components/archive/screen";
+import { listPhotos, listWorks } from "@/components/archive/server";
 
 export const metadata: Metadata = { title: "올리기 — SCC Street" };
 
@@ -10,5 +9,5 @@ export default async function Page() {
     listPhotos(),
     listWorks(),
   ]);
-  return <Archive initial={photos} works={works} status={status} upload />;
+  return <ArchiveScreen photos={photos} works={works} status={status} upload />;
 }

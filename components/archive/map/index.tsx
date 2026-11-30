@@ -1,19 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { Photo } from "../model";
 import {
   loadKakaoMaps,
   type KakaoMap,
   type KakaoMaps,
   type KakaoOverlay,
-} from "@/lib/kakao";
-import type { Photo } from "@/lib/photo-key";
-import styles from "./archive.module.css";
+} from "../transport";
+import { diffPins, frame } from "./presenter";
+import styles from "./map.module.css";
 
 // Seoul City Hall: where the map opens while the archive is still empty.
 const EMPTY_CENTER = { lat: 37.5665, lng: 126.978 };
 const EMPTY_LEVEL = 7;
-const SINGLE_LEVEL = 4;
+const CLOSE_LEVEL = 4;
 
 type Props = {
   appKey: string;
@@ -59,18 +60,14 @@ export function PhotoMap({ appKey, photos, onSelect }: Props) {
     if (!ready) return;
     const { maps, map } = ready;
     const shown = overlays.current;
-    const wanted = new Set(photos.map((photo) => photo.id));
+    const { removed, added } = diffPins(shown.keys(), photos);
 
-    for (const [id, overlay] of shown) {
-      if (!wanted.has(id)) {
-        overlay.setMap(null);
-        shown.delete(id);
-      }
+    for (const id of removed) {
+      shown.get(id)?.setMap(null);
+      shown.delete(id);
     }
 
-    const added: Photo[] = [];
-    for (const photo of photos) {
-      if (shown.has(photo.id)) continue;
+    for (const photo of added) {
       const pin = document.createElement("button");
       pin.type = "button";
       pin.className = styles.pin;
@@ -86,20 +83,19 @@ export function PhotoMap({ appKey, photos, onSelect }: Props) {
       });
       overlay.setMap(map);
       shown.set(photo.id, overlay);
-      added.push(photo);
     }
 
-    if (added.length === 0) return;
-    if (!framed.current && added.length > 1) {
+    const framing = frame(added, framed.current);
+    if (!framing) return;
+    if (framing.kind === "fit") {
       const bounds = new maps.LatLngBounds();
-      for (const photo of added) {
-        bounds.extend(new maps.LatLng(photo.lat, photo.lng));
+      for (const point of framing.points) {
+        bounds.extend(new maps.LatLng(point.lat, point.lng));
       }
       map.setBounds(bounds);
     } else {
-      const last = added[added.length - 1];
-      if (!framed.current) map.setLevel(SINGLE_LEVEL);
-      map.setCenter(new maps.LatLng(last.lat, last.lng));
+      if (framing.closeIn) map.setLevel(CLOSE_LEVEL);
+      map.setCenter(new maps.LatLng(framing.point.lat, framing.point.lng));
     }
     framed.current = true;
   }, [ready, photos]);
@@ -108,7 +104,7 @@ export function PhotoMap({ appKey, photos, onSelect }: Props) {
     <>
       <div ref={container} className={styles.map} />
       {failed ? (
-        <p className={styles.notice}>
+        <p className={styles.failed}>
           지도를 불러오지 못했습니다. 카카오 개발자 콘솔에 이 주소가 등록되어
           있는지 확인해 주세요.
         </p>
