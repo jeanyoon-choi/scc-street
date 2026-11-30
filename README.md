@@ -1,36 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SCC Street
 
-## Getting Started
+SCC 거리전시를 위한 사진 위치 아카이브입니다. 구성원이 모바일에서 사진을
+올리면, 사진에 들어 있는 위치를 읽어 지도 위 그 자리에 놓습니다.
 
-First, run the development server:
+- 데이터베이스가 없습니다. 사진 파일 이름에 시각·위치·이름이 들어 있습니다.
+- 사진은 WebP로 변환해 Cloudflare R2에 저장합니다.
+- 보는 것은 공개, 올리기와 지우기는 공용 암호 하나로 합니다.
+
+## 시작
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env.local
+pnpm dev        # http://localhost:2004
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+키를 만드는 순서는 [설정 순서](docs/setup.md)에 있습니다.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 명령
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| 명령 | 하는 일 |
+| --- | --- |
+| `pnpm dev` | 개발 서버 |
+| `pnpm check` | 린트, 타입체크, 테스트 |
+| `pnpm build` | 배포용 빌드 |
 
-## Learn More
+## 문서
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [동작 방식](docs/architecture.md): 업로드 흐름, 파일 이름 형식, 무료 한도
+- [설정 순서](docs/setup.md): 카카오, Cloudflare, Vercel
+- [작업 규칙](AGENTS.md): 사람과 에이전트 공통
