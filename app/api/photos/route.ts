@@ -1,6 +1,7 @@
-import { timingSafeEqual } from "node:crypto";
 import { revalidateTag } from "next/cache";
 import sharp from "sharp";
+import { isArtist } from "@/lib/artists";
+import { fail, gate } from "@/lib/gate";
 import {
   decodePhotoId,
   encodePhotoId,
@@ -11,37 +12,13 @@ import {
 } from "@/lib/photo-key";
 import { PHOTOS_TAG } from "@/lib/photos";
 import { deleteKey, putWebp, readR2Config } from "@/lib/r2";
+import { isWorkId } from "@/lib/works";
 
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const PHOTO_EDGE = 1600;
 const PHOTO_QUALITY = 80;
 const THUMB_EDGE = 240;
 const THUMB_QUALITY = 70;
-
-function fail(status: number, message: string): Response {
-  return Response.json({ error: message }, { status });
-}
-
-function passcodeMatches(request: Request): boolean | null {
-  const expected = process.env.UPLOAD_PASSCODE;
-  if (!expected) return null;
-  const given = request.headers.get("x-passcode") ?? "";
-  const a = Buffer.from(decodeURIComponent(given));
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
-function gate(request: Request): Response | null {
-  let matches: boolean | null;
-  try {
-    matches = passcodeMatches(request);
-  } catch {
-    matches = false;
-  }
-  if (matches === null) return fail(503, "암호가 서버에 설정되지 않았습니다.");
-  if (!matches) return fail(401, "암호가 맞지 않습니다.");
-  return null;
-}
 
 export async function POST(request: Request): Promise<Response> {
   const denied = gate(request);
@@ -56,11 +33,14 @@ export async function POST(request: Request): Promise<Response> {
   const lng = Number(form.get("lng"));
   const takenAt = new Date(String(form.get("takenAt") ?? ""));
   const name = String(form.get("name") ?? "");
+  const workId = String(form.get("workId") ?? "");
 
   if (!(file instanceof File)) return fail(400, "사진이 없습니다.");
   if (file.size > MAX_UPLOAD_BYTES) return fail(413, "사진이 너무 큽니다.");
   if (!isValidPosition(lat, lng)) return fail(400, "위치 정보가 없습니다.");
   if (Number.isNaN(takenAt.getTime())) return fail(400, "촬영 시각이 없습니다.");
+  if (!isArtist(name)) return fail(400, "이름을 골라 주세요.");
+  if (!isWorkId(workId)) return fail(400, "작품을 골라 주세요.");
 
   let photo: Buffer;
   let thumb: Buffer;
@@ -86,7 +66,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const random = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
-  const id = encodePhotoId({ takenAt, lat, lng, name }, random);
+  const id = encodePhotoId({ takenAt, lat, lng, name, workId }, random);
 
   try {
     await Promise.all([

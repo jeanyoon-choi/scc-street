@@ -1,8 +1,11 @@
-// What this device keeps between visits: the shared passcode and the name.
+// What this device keeps between visits: the shared passcode, who is
+// uploading, and the work they last uploaded for.
 
 const PREFIX = "scc-street:";
 
-export function recall(key: "passcode" | "name"): string {
+type Key = "passcode" | "artist" | "work";
+
+export function recall(key: Key): string {
   try {
     return window.localStorage.getItem(PREFIX + key) ?? "";
   } catch {
@@ -10,7 +13,7 @@ export function recall(key: "passcode" | "name"): string {
   }
 }
 
-export function remember(key: "passcode" | "name", value: string): void {
+export function remember(key: Key, value: string): void {
   try {
     window.localStorage.setItem(PREFIX + key, value);
   } catch {

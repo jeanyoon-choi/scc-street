@@ -7,6 +7,8 @@ import styles from "./archive.module.css";
 
 type Props = {
   photo: Photo;
+  workTitle: string;
+  canDelete: boolean;
   onDeleted: (id: string) => void;
   onClose: () => void;
 };
@@ -16,7 +18,13 @@ const takenFormat = new Intl.DateTimeFormat("ko-KR", {
   timeStyle: "short",
 });
 
-export function PhotoViewer({ photo, onDeleted, onClose }: Props) {
+export function PhotoViewer({
+  photo,
+  workTitle,
+  canDelete,
+  onDeleted,
+  onClose,
+}: Props) {
   const [deleting, setDeleting] = useState(false);
   const [passcode, setPasscode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -58,8 +66,9 @@ export function PhotoViewer({ photo, onDeleted, onClose }: Props) {
       <img src={photo.url} alt="" className={styles.photo} />
 
       <div className={styles.caption}>
-        <p>{takenFormat.format(new Date(photo.takenAt))}</p>
+        {workTitle ? <p className={styles.work}>{workTitle}</p> : null}
         {photo.name ? <p>{photo.name}</p> : null}
+        <p>{takenFormat.format(new Date(photo.takenAt))}</p>
         {message ? <p>{message}</p> : null}
       </div>
 
@@ -90,9 +99,11 @@ export function PhotoViewer({ photo, onDeleted, onClose }: Props) {
         </div>
       ) : (
         <div className={styles.viewerActions}>
-          <button type="button" onClick={startDeleting}>
-            삭제
-          </button>
+          {canDelete ? (
+            <button type="button" onClick={startDeleting}>
+              삭제
+            </button>
+          ) : null}
           <button type="button" onClick={onClose}>
             닫기
           </button>

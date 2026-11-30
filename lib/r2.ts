@@ -84,3 +84,15 @@ export async function deleteKey(config: R2Config, key: string): Promise<void> {
     new DeleteObjectCommand({ Bucket: config.bucket, Key: key }),
   );
 }
+
+// A record whose file name is its whole content, such as a work.
+export async function putMarker(config: R2Config, key: string): Promise<void> {
+  await client(config).send(
+    new PutObjectCommand({
+      Bucket: config.bucket,
+      Key: key,
+      Body: "",
+      ContentType: "text/plain",
+    }),
+  );
+}

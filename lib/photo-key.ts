@@ -1,8 +1,11 @@
 // A photo is one WebP file. Everything known about it lives in its file name,
 // so the bucket listing is the whole archive and there is no database.
 //
-//   <taken>_<lat>_<lng>_<random>_<name>
-//   20261130T142005Z_37.551234_126.988123_k3f9ab_지윤
+//   <taken>_<lat>_<lng>_<random>_<name>_<work>
+//   20261130T142005Z_37.551234_126.988123_k3f9ab_최정윤_brain-rot
+//
+// <work> is the id of a work in lib/works.ts. Photos stored before works
+// existed end at <name>.
 
 export type Photo = {
   id: string;
@@ -10,6 +13,7 @@ export type Photo = {
   lat: number;
   lng: number;
   name: string;
+  workId: string;
   url: string;
   thumbUrl: string;
 };
@@ -19,6 +23,7 @@ export type PhotoFields = {
   lat: number;
   lng: number;
   name: string;
+  workId: string;
 };
 
 export const PHOTO_PREFIX = "photos/";
@@ -27,7 +32,7 @@ const EXTENSION = ".webp";
 const NAME_LIMIT = 24;
 
 export function cleanName(raw: string): string {
-  return Array.from(raw.replace(/[\\/\u0000-\u001f\u007f]/g, "").trim())
+  return Array.from(raw.replace(/[\\/_\u0000-\u001f\u007f]/g, "").trim())
     .slice(0, NAME_LIMIT)
     .join("");
 }
@@ -54,13 +59,15 @@ function expandTime(compact: string): string | null {
 }
 
 export function encodePhotoId(fields: PhotoFields, random: string): string {
-  return [
+  const parts = [
     compactTime(fields.takenAt),
     fields.lat.toFixed(6),
     fields.lng.toFixed(6),
     random,
     cleanName(fields.name),
-  ].join("_");
+  ];
+  if (fields.workId) parts.push(fields.workId);
+  return parts.join("_");
 }
 
 export function decodePhotoId(
@@ -74,7 +81,12 @@ export function decodePhotoId(
   if (!takenAt || !/^[a-z0-9]+$/.test(parts[3]) || !isValidPosition(lat, lng)) {
     return null;
   }
-  return { id, takenAt, lat, lng, name: parts.slice(4).join("_") };
+  // Six parts carry a work. More than six is an early photo whose free-text
+  // name held underscores.
+  if (parts.length === 6) {
+    return { id, takenAt, lat, lng, name: parts[4], workId: parts[5] };
+  }
+  return { id, takenAt, lat, lng, name: parts.slice(4).join("_"), workId: "" };
 }
 
 export function photoKey(id: string): string {

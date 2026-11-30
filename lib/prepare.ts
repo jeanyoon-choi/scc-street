@@ -4,11 +4,14 @@
 const UPLOAD_EDGE = 1600;
 const UPLOAD_QUALITY = 0.9;
 
+export type Position = { lat: number; lng: number };
+
 export type Prepared = {
   blob: Blob;
-  lat: number;
-  lng: number;
   takenAt: Date;
+  // Null when the photo carries no position; the member then places it by
+  // address.
+  position: Position | null;
 };
 
 export class PrepareError extends Error {}
@@ -53,13 +56,10 @@ export async function prepare(file: File): Promise<Prepared> {
   const { default: exifr } = await import("exifr");
 
   const gps = await exifr.gps(file).catch(() => undefined);
-  if (
-    !gps ||
-    !Number.isFinite(gps.latitude) ||
-    !Number.isFinite(gps.longitude)
-  ) {
-    throw new PrepareError("위치 정보가 없는 사진입니다.");
-  }
+  const position =
+    gps && Number.isFinite(gps.latitude) && Number.isFinite(gps.longitude)
+      ? { lat: gps.latitude, lng: gps.longitude }
+      : null;
 
   const tags: { DateTimeOriginal?: unknown } | undefined = await exifr
     .parse(file, ["DateTimeOriginal"])
@@ -70,10 +70,5 @@ export async function prepare(file: File): Promise<Prepared> {
       ? taken
       : new Date(file.lastModified || Date.now());
 
-  return {
-    blob: await shrink(file),
-    lat: gps.latitude,
-    lng: gps.longitude,
-    takenAt,
-  };
+  return { blob: await shrink(file), takenAt, position };
 }

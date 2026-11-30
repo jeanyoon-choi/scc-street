@@ -17,12 +17,18 @@ the upload path or the storage layout.
 ## Storage contract
 
 - A photo is two WebP files in one R2 bucket, `photos/<id>.webp` and
-  `thumbs/<id>.webp`. The `<id>` carries the time, position and name, and
-  `lib/photo-key.ts` is the only place that reads or writes that format.
-- Changing the id format orphans every photo already uploaded. Add a field only
-  in a way that still decodes existing ids, and extend `lib/photo-key.test.ts`.
-- Nothing may list the bucket per visit. The listing is cached in
-  `lib/photos.ts` and refreshed by the upload and delete routes.
+  `thumbs/<id>.webp`. The `<id>` carries the time, position, member and work,
+  and `lib/photo-key.ts` is the only place that reads or writes that format.
+- A work added on the site is an empty file `works/<id>_<member>_<title>`;
+  `lib/works.ts` owns that format and the works known in advance. The seven
+  members are fixed in `lib/artists.ts`.
+- Changing either format orphans what is already stored. Add a field only in a
+  way that still decodes existing names, and extend the tests beside the file.
+- A work's id is permanent: photos point at it. Rename a work by its title,
+  never its id.
+- Nothing may list the bucket per visit. The listings are cached in
+  `lib/photos.ts` and `lib/work-list.ts` and refreshed by the routes that
+  write.
 - Originals are not kept. Photos are resized in the browser and converted to
   WebP on the server before they are stored.
 - Free-tier limits are part of the design; read
@@ -54,6 +60,9 @@ the upload path or the storage layout.
 ## Interface
 
 - Backgrounds are pure white `#fff` or pure black `#000`.
+- `/` is the public map of everything archived and will become the
+  exhibition's introduction; `/upload` is where members add photos. Nothing on
+  `/` uploads or deletes.
 - The page is the map. Add no headers, footers, badges, captions or decorative
   labels; use spacing and type for hierarchy.
 - Interface text is Korean. Say "mobile", never "phone", in names, code and
